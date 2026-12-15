@@ -173,7 +173,8 @@ es activa.
 Se generaron cuatro instancias de cada tipo (Tabla~\ref{tab:instancias}). Las de semillas 1 a 3 se
 usan para la evaluación experimental y las de semilla 4 solo para calibrar los parámetros, de modo
 que ninguna instancia se usa para las dos cosas. La semilla controla el sorteo de taxis, el ruido de
-la demanda y el SoC inicial; las zonas, las tarifas, la cuota de enchufes y los parámetros físicos son
+la demanda y el SoC inicial, con tres flujos aleatorios independientes: así, cambiar un parámetro
+como $\lambda$ no cambia qué taxis se sortean. Las zonas, las tarifas, la cuota de enchufes y los parámetros físicos son
 los mismos dentro de cada tipo. Para cada instancia se verificó que NSGA-II encuentra soluciones
 factibles para toda la flota.
 
@@ -241,7 +242,7 @@ Una solución aleatoria casi nunca es factible: carga poco, o en el momento equi
 
 Por eso la población inicial se genera mediante un procedimiento mixto: una fracción $\rho$ de los individuos se genera con una \textbf{heurística de seguridad} y el resto aleatoriamente ($\rho = 0{,}5$ en la versión principal). La heurística recorre el día de cada taxi con las mismas reglas que el simulador y programa cada sesión \emph{lo más tarde posible}: en el bloque $h$ se pregunta si, después de circular ese bloque, todavía le alcanzaría la batería para ir a cargar en $h+1$ sin bajar de un umbral $u$. Si no le alcanza, carga en $h$ hasta un SoC objetivo $o$ (con tope $D_{\max}$), en la estación más cercana entre las que tienen enchufes libres en todos los bloques de la sesión, descontando los que ocupan los taxis ya planificados. La última sesión del taxi se reserva para cuando hace falta: su piso es el SoC mínimo y no el umbral. Para que la población inicial tenga diversidad, $u \sim U[0;\ 0{,}3]$ y $o \sim U[0{,}8;\ 1]$ se sortean por solución.
 
-Cargar tarde y hasta arriba aprovecha las pocas sesiones disponibles. Una primera versión, que cargaba apenas el SoC proyectado bajaba del 20~\%, hasta un 60--90~\% y sin contar los traslados, no daba soluciones factibles: con dos sesiones las gastaba temprano y el taxi se quedaba sin batería a la noche.
+Cargar tarde y hasta arriba aprovecha las pocas sesiones disponibles. Una primera versión, que cargaba apenas el SoC proyectado bajaba del 20~\%, hasta un 60--90~\% y sin contar los traslados, no daba soluciones factibles: como el SoC mínimo del modelo es 0, se disparaba cuando la batería ya era negativa, y con dos sesiones las gastaba temprano y el taxi se quedaba sin batería a la noche. Con la versión actual, en \texttt{base\_s01} la proporción de soluciones heurísticas factibles pasó de 7 a 17 de cada 20, y al descontar los enchufes ocupados dejaron de violar la capacidad.
 
 \subsection{Simulador y fitness}
 Cada individuo se evalúa con un simulador determinista (clase \texttt{Simulador}, llamada desde
@@ -299,7 +300,7 @@ Se utiliza selección por torneo binario (rango y distancia de \textit{crowding}
   \item \textbf{Cruzamiento por taxi:} con probabilidad $p_c$ se cruzan los padres, y en ese caso cada taxi se intercambia entre los dos hijos con probabilidad 0,5. Cada hijo hereda el plan completo de cada taxi de uno de los padres: un cruzamiento gen a gen mezclaría la hora de una sesión con la duración de otra y rompería planes que, por separado, respetan la batería.
   \item \textbf{Mutación por campo:} cada gen se muta con probabilidad $p_m$ según el campo que representa: la hora se desplaza entre $-3$ y $+3$ bloques (un cambio local, hacia una hora vecina quizá más barata), la estación se cambia por otra distinta y la duración se sortea en $[0, D_{\max}]$. Todos los valores quedan dentro de las cotas.
 \end{itemize}
-La probabilidad de mutación se expresa como $p_m = k/n$, con $n$ el número de variables: $k$ es el número medio de genes mutados por hijo, el mismo en las instancias de 90 y de 300 variables (sección~\ref{sec:calibracion-diseno}).
+La probabilidad de mutación se expresa como $p_m = k/n$, con $n$ el número de variables: $k$ es el número medio de genes mutados por hijo, el mismo en las instancias de 90 y de 300 variables (sección~\ref{sec:calibracion-diseno}). Durante el desarrollo se corrigieron dos errores que dejaban a la mutación casi sin efecto: el campo de cada gen se calculaba con su índice en lugar de con el resto de dividirlo por 3, de modo que solo el primer gen se mutaba como hora y el segundo como estación, y todos los demás como duración; y la expresión \texttt{3/n} era una división entera que daba $p_m = 0$. Los dos se corrigieron antes de la calibración y de los experimentos que se informan.
 
 Utilizamos el esquema evolutivo NSGA-II de jMetal, con tamaños de población, conjunto de apareamiento y descendencia iguales y reemplazo $(\mu+\lambda)$ elitista. Como el \textit{builder} de jMetal~5.11 no acepta una población inicial, se redefine \texttt{createInitialPopulation()}. La evaluación de las soluciones se realiza secuencialmente y el algoritmo finaliza al alcanzar el presupuesto máximo de evaluaciones de la función objetivo. La Tabla~\ref{tab:configuracion} resume la configuración final, resultado de la calibración de la sección~\ref{sec:calibracion-diseno}. El presupuesto se fijó en 100.000 evaluaciones porque con 20.000 NSGA-II no convergía (el mejor $f_1$ de cada corrida quedaba lejos del frente conjunto) y una corrida tarda pocos segundos.
 
@@ -325,7 +326,7 @@ Población inicial & 50\,\% heurística, 50\,\% aleatoria \\
 \subsection{Algoritmos de comparación}
 \label{sec:comparacion}
 
-\textbf{Heurísticas ávidas.} Usan la misma heurística de seguridad con SoC objetivo 1 y cambian solo el criterio para elegir la estación, siempre entre las que tienen enchufes libres: la \textit{greedy espacial} elige la más cercana y la \textit{greedy económica} la más barata en esa hora ($p_e + p_s$). Son deterministas: cada una se corre con los umbrales $u \in \{0;\ 0{,}05;\ \dots;\ 0{,}5\}$ y se queda con los planes no dominados.
+\textbf{Heurísticas ávidas.} Usan la misma heurística de seguridad con SoC objetivo 1 y cambian solo el criterio para elegir la estación, siempre entre las que tienen enchufes libres: la \textit{greedy espacial} elige la más cercana y la \textit{greedy económica} la más barata en esa hora ($p_e + p_s$). Son deterministas: cada una se corre con los umbrales $u \in \{0;\ 0{,}05;\ \dots;\ 0{,}5\}$ y se queda con los planes no dominados. En una primera versión las greedy cargaban solo hasta el 80\,\% y casi nunca eran factibles, lo que sesgaba la comparación a favor de NSGA-II; por eso se les dio la misma configuración que en la prueba de conflicto de la sección~\ref{sec:experimental}.
 
 \textbf{Búsqueda aleatoria.} Evalúa 100.000 soluciones al azar (el presupuesto de NSGA-II) y guarda las no dominadas.
 
@@ -398,12 +399,16 @@ punto de referencia $(1{,}1;\ 1{,}1)$), además del tiempo de cómputo. Solo se 
 factibles, dado que las no factibles no representan planes de carga válidos. Los resultados se
 resumen con la media y la desviación estándar, y las diferencias se contrastan con la prueba no
 paramétrica de Mann--Whitney contra NSGA-II, con corrección de Holm entre las instancias
-($\alpha = 0{,}05$).
+($\alpha = 0{,}05$): Mann--Whitney porque el HV no es normal en todas las configuraciones (y una
+corrida sin soluciones factibles vale 0), y Holm porque cada algoritmo se compara en seis instancias
+y sin corrección aumentaría la probabilidad de declarar una diferencia por azar.
 
 \textbf{Plataforma.} Todas las corridas se ejecutaron en una notebook con procesador Intel Core
 i9-14900HX (24 núcleos, 32 hilos), 32~GB de RAM y Windows~11, con Java~17 (OpenJDK~17.0.19) y
 jMetal~5.11. Cada corrida usa un solo hilo; para acortar el tiempo total se ejecutaron varias
-instancias en paralelo. El preprocesamiento y el análisis se hicieron en Python~3.12.
+instancias en paralelo. El preprocesamiento y el análisis se hicieron en Python~3.12. Todas las
+corridas usan semillas fijas, y las instancias, los frentes, las tablas y las figuras de este informe
+se regeneran con los scripts del repositorio del proyecto.
 
 \subsection{Configuración paramétrica}
 \label{sec:calibracion-diseno}
@@ -517,7 +522,7 @@ Error &  &  &  &  & 1044 \\
     \label{fig:calibracion}
 \end{figure*}
 
-\begin{table*}[!t]
+\begin{table*}[p]
 \centering
 \scriptsize
 \caption{Resultados de la calibración por configuración: HV (media $\pm$ desvío de 30 corridas), mejor $f_1$ y tiempo medio por corrida. Los tiempos se midieron con varias corridas en paralelo: sirven para comparar configuraciones, no como tiempo absoluto.}
@@ -1130,92 +1135,6 @@ tres instancias por tipo, lo que da poca potencia a la prueba de Friedman.
   \item \textbf{Modelo:} varios días de datos GPS, una demanda observada en lugar de sintética y
   bloques de menos de una hora darían un conflicto entre objetivos más rico.
 \end{itemize}
-
-\appendices
-
-\section{Decisiones de diseño}
-La Tabla~\ref{tab:decisiones} reúne las decisiones que no salen directamente de la propuesta, con su
-motivo.
-
-\begin{table*}[!t]
-\centering
-\small
-\caption{Decisiones de diseño y su motivo.}
-\label{tab:decisiones}
-\begin{tabular}{p{0.3\textwidth}p{0.62\textwidth}}
-\toprule
-Decisión & Motivo \\
-\midrule
-\multicolumn{2}{l}{\emph{Datos e instancias}} \\
-Coordenadas en WGS-84, sin conversión & Los taxis en movimiento quedan a 4~m de las calles de
-  OpenStreetMap como WGS-84 y a 121~m como GCJ-02. \\
-Día típico de tarifas: 12/10/2022 & Día hábil más cercano a la mediana en ocupación, perfil horario y
-  precio; miércoles, como el día GPS. \\
-Zonas de Nanshan, con un área de 3~km & Único grupo de zonas con tarifas por franja horaria y
-  suficientes taxis; 3~km es el radio más chico que da 50 taxis. \\
-3 zonas en la base (no 2) & Con 2 estaciones, elegir dónde cargar sería casi trivial. \\
-Paradas de 30 minutos o más: no disponible & En esas horas el taxi real no atendía pasajeros;
-  contarlo sobrestimaría la oferta un 20\,\%. \\
-Cuota de enchufes $\alpha = N / \sum \text{enchufes}$ & Sin cuota la capacidad nunca se activa; con
-  ella hay unos 0,75 enchufes por taxi en las dos instancias. \\
-Demanda: forma de toda la flota, nivel $\lambda$, ruido Poisson & La forma no depende del sorteo de
-  taxis; deja un piso de $f_2$ constante, que se descuenta al interpretar. \\
-Semilla con tres flujos independientes & Cambiar un parámetro (por ejemplo $\lambda$) no cambia qué
-  taxis se sortean. \\
-Instancias de configuración (semilla 4) & No calibrar sobre las instancias de evaluación. \\
-\midrule
-\multicolumn{2}{l}{\emph{Simulador y algoritmo}} \\
-Precio bloque por bloque & Una sesión puede cruzar un cambio de franja tarifaria. \\
-Reparación sobre una copia & Todo vector dentro de las cotas es evaluable y el genotipo no cambia. \\
-El SoC no se recorta & $g_1$ mide cuánta energía falta, no solo si falta. \\
-jMetal 5.11 & Es la única versión en la que el código del curso compila tal cual. \\
-Restricciones con la regla de Deb & Penalizar haría parecer baratas las soluciones que no cargan. \\
-Cruzamiento por taxi & Cada hijo hereda planes completos, que por separado respetan la batería. \\
-$p_m$ como $k/n$ & El mismo número de mutaciones por hijo en las dos instancias. \\
-Heurística: cargar lo más tarde posible y hasta arriba & Con $S = D_{\max} = 2$ cada sesión tiene
-  que rendir. \\
-100.000 evaluaciones & Con 20.000 NSGA-II no convergía; una corrida tarda pocos segundos. \\
-\midrule
-\multicolumn{2}{l}{\emph{Evaluación}} \\
-Solo soluciones factibles en las métricas & Una solución no factible no es un plan utilizable. \\
-Mann--Whitney y Holm & No supone normalidad; Holm controla el error al comparar seis instancias. \\
-Criterio del AG-Epsilon fijado antes & Para no elegir la comparación después de ver los resultados. \\
-Figuras con $f_2$ menos su piso & El piso es constante; lo que importa es la demanda perdida por
-  cargar. \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\section{Problemas encontrados y cómo se resolvieron}
-\begin{enumerate}
-  \item \textbf{Restricciones que desaparecían.} En jMetal~5.11, \texttt{createSolution()} crea
-    soluciones sin lugar para las restricciones, que se perdían sin error. Se corrigió en
-    \texttt{SmartChargingProblem}, con un test.
-  \item \textbf{NSGA-II no encontraba soluciones factibles} con los operadores estándar y la
-    población aleatoria. Se verificó que las soluciones factibles existen (búsqueda exhaustiva por
-    taxi y una solución factible de \texttt{base\_s01} construida a mano) y se resolvió con la
-    población inicial heurística y los operadores propios.
-  \item \textbf{La heurística de seguridad no daba soluciones factibles}: se disparaba cuando la
-    batería ya era negativa, no contaba los traslados, cargaba poco y con umbrales altos gastaba las
-    dos sesiones temprano. Se reescribió como en la sección~\ref{sec:inicializacion}, compartida con
-    las greedy y descontando los enchufes ocupados: en \texttt{base\_s01} las soluciones heurísticas
-    factibles pasaron de 7/20 a 17/20 y las greedy dejaron de violar la capacidad.
-  \item \textbf{La mutación casi nunca cambiaba la hora ni la estación}: el campo se calculaba con
-    \texttt{gen} en lugar de \texttt{gen \% 3}. Se corrigió antes de la calibración.
-  \item \textbf{$p_m = 0$}: la expresión \texttt{3/n} era una división entera. Se corrigió
-    (\texttt{3.0/n}) y se volvieron a correr los experimentos.
-  \item \textbf{Greedy en desventaja}: cargaban hasta el 80\,\% y casi nunca eran factibles, lo que
-    sesgaba la comparación. Se igualó su configuración a la de la prueba de conflicto (SoC objetivo
-    1,0, umbrales de 0 a 50\,\%).
-  \item \textbf{Calibración que no generalizaba}: el $p_m$ por gen elegido en una instancia base
-    degradó NSGA-II en la compleja; se rediseñó la calibración
-    (sección~\ref{sec:calibracion-diseno}).
-  \item \textbf{AG-Epsilon débil}: la primera versión, sin arranque en caliente, se corrigió antes de
-    la comparación (sección~\ref{sec:comparacion}).
-\end{enumerate}
-
-Todas las corridas usan semillas fijas, y las instancias, los frentes, las tablas y las figuras se
-regeneran con los scripts del repositorio del proyecto.
 
 
 \begin{thebibliography}{1}
