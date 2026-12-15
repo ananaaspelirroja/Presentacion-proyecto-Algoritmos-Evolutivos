@@ -19,15 +19,15 @@
 \author{Anastasia~Martucci,~\IEEEmembership{Estudiante,~UdelaR,}
         Agustina~Latorre,~\IEEEmembership{Estudiante,~UdelaR}
 \thanks{Facultad de Ingeniería, Universidad de la República (UdelaR), Uruguay. Trabajo realizado en el marco del curso de Algoritmos Evolutivos, 2026.}
-\thanks{Manuscrito recibido el 15 de octubre de 2026.}}
+\thanks{Manuscrito recibido el 15 de diciembre de 2026.}}
 
-\markboth{Algoritmos Evolutivos — Facultad de Ingeniería, UdelaR, Octubre~2026}%
+\markboth{Algoritmos Evolutivos — Facultad de Ingeniería, UdelaR, Diciembre~2026}%
 {Martucci \MakeLowercase{\textit{et al.}}: Optimización Multiobjetivo de Carga Inteligente en Shenzhen}
 
 \maketitle
 
 \begin{abstract}
-Este informe propone el uso del algoritmo evolutivo NSGA-II para resolver el problema multiobjetivo de planificación de recargas (Smart Charging) en flotas de taxis eléctricos. El objetivo es hallar una Frontera de Pareto que equilibre la minimización de los costos operativos, aprovechando tarifas eléctricas dinámicas, y la minimización de los viajes no atendidos como medida de la calidad del servicio al usuario. Las simulaciones integran datos históricos de la ciudad de Shenzhen, provenientes de los datasets UrbanEV y Electric Vehicle Data Release V0, considerando restricciones físicas de batería y capacidad de las estaciones. NSGA-II, con una población inicial parcialmente heurística y operadores específicos del problema, se calibró sobre instancias distintas de las de evaluación y se comparó con heurísticas ávidas, una búsqueda aleatoria y un algoritmo genético monoobjetivo con el método de la $\varepsilon$-restricción, en seis instancias de 15 y 50 taxis. NSGA-II encuentra soluciones factibles en todas las corridas, reduce el costo entre un 25 y un 38\,\% respecto de la heurística ávida espacial y, en las instancias grandes, obtiene frentes significativamente mejores que el algoritmo monoobjetivo, en menos de 4~s por corrida. El conflicto entre los objetivos existe, pero es estrecho: la mayor parte de la carga se puede hacer cuando el taxi está fuera de las zonas de demanda.
+Este informe propone el uso del algoritmo evolutivo NSGA-II para resolver el problema multiobjetivo de planificación de recargas (Smart Charging) en flotas de taxis eléctricos. El objetivo es hallar una Frontera de Pareto que equilibre la minimización de los costos operativos, aprovechando tarifas eléctricas dinámicas, y la minimización de los viajes no atendidos como medida de la calidad del servicio al usuario. Las simulaciones integran datos históricos de la ciudad de Shenzhen, provenientes de los datasets UrbanEV y Electric Vehicle Data Release V0, considerando restricciones físicas de batería y capacidad de las estaciones. NSGA-II, con una población inicial parcialmente heurística y operadores específicos del problema, se calibró sobre instancias distintas de las de evaluación y se comparó con heurísticas ávidas, una búsqueda aleatoria y un algoritmo genético monoobjetivo con el método de la $\varepsilon$-restricción, en seis instancias de 15 y 50 taxis. NSGA-II encuentra soluciones factibles en todas las corridas, reduce el costo entre un 25 y un 38\,\% respecto de la heurística ávida espacial y, en las instancias grandes, obtiene frentes significativamente mejores que el algoritmo monoobjetivo, en menos de 4~s por corrida. En las instancias chicas, su mejor plan queda a un 3--5\,\% de una cota inferior del costo. El conflicto entre los objetivos existe, pero es estrecho: la mayor parte de la carga se puede hacer cuando el taxi está fuera de las zonas de demanda.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -45,7 +45,26 @@ Algoritmos Evolutivos, NSGA-II, Optimización Multiobjetivo, Smart Charging, Veh
 Y dos restricciones: ningún taxi puede quedarse sin batería en ningún momento del día, y en cada zona y hora no puede haber más taxis cargando que enchufes disponibles para la flota.
 
 \section{Justificación del Uso de Algoritmos Evolutivos}
-La asignación espacio-temporal de recargas con capacidad limitada pertenece a la familia de problemas de \textit{scheduling} y \textit{bin packing}, NP-Hard, por lo que los métodos exactos pierden practicidad al crecer la escala: con 50 taxis y dos sesiones por taxi hay más de $10^{260}$ planes posibles. Además, los objetivos se calculan con un simulador (la batería de cada taxi depende de todas sus sesiones anteriores y de su recorrido real), lo que dificulta una formulación exacta lineal. Al ser multiobjetivo, NSGA-II permite obtener una Frontera de Pareto en una sola corrida, sin ponderar a priori costo y calidad de servicio: esa decisión queda para quien opera la flota.
+La asignación espacio-temporal de recargas con capacidad limitada pertenece a la familia de problemas de \textit{scheduling} y \textit{bin packing}, NP-Hard, por lo que los métodos exactos pierden practicidad al crecer la escala: con 50 taxis y dos sesiones por taxi hay más de $10^{260}$ planes posibles. Además, los objetivos se calculan con un simulador (la batería de cada taxi depende de todas sus sesiones anteriores y de su recorrido real), lo que dificulta una formulación exacta lineal. Al ser multiobjetivo, NSGA-II~\cite{Deb2002} permite obtener una Frontera de Pareto en una sola corrida, sin ponderar a priori costo y calidad de servicio: esa decisión queda para quien opera la flota.
+
+\section{Trabajos relacionados}
+La recarga de flotas de taxis eléctricos se ha estudiado sobre todo con datos de Shenzhen. Tian
+et al.~\cite{Tian2016} recomiendan en tiempo real, a partir de trazas GPS, la estación que minimiza el
+tiempo total hasta empezar a cargar, y Yuan et al.~\cite{Yuan2019} proponen p$^2$Charging, que
+programa cargas parciales y anticipadas de la flota para atender mejor la demanda de pasajeros. Ambos
+deciden en línea y con métodos específicos del problema. Aquí, en cambio, se planifica el día completo
+con un AE multiobjetivo, y el costo de la energía con tarifas horarias es uno de los objetivos.
+
+En la línea de trabajo del curso, Fagúndez et al.~\cite{Fagundez2014} y Massobrio
+et al.~\cite{Massobrio2016} resolvieron con AEs el problema de los viajes compartidos en taxis, sobre
+instancias construidas con datos reales y comparando con heurísticas ávidas; la segunda versión es
+multiobjetivo (costo y demora de los pasajeros). Este trabajo sigue la misma metodología: instancias
+realistas, heurísticas ávidas como referencia y análisis estadístico de los resultados.
+
+Como algoritmo se usa NSGA-II~\cite{Deb2002}, con la dominancia con restricciones de
+Deb~\cite{Deb2000}, en la implementación de jMetal~\cite{Durillo2011}. La comparación con un AG que
+aplica el método de la $\varepsilon$-restricción~\cite{Haimes1971} mide qué se gana con el enfoque
+multiobjetivo frente a optimizar un objetivo por vez~\cite{Deb2001}.
 
 \section{Datos e Hipótesis del Modelo}
 \label{sec:datos}
@@ -231,7 +250,7 @@ por eso, menos demanda y un piso de $f_2$ más bajo.
 
 \subsection{Representación}
 
-Cada individuo representa un plan de recarga para la flota de taxis y se implementa mediante una solución de tipo \texttt{IntegerSolution} de jMetal (versión 5.11, la única en la que el código del curso compila sin cambios). Cada taxi $i$ dispone de $S = 2$ sesiones de recarga, y cada sesión $s$ se describe con tres enteros: la hora de inicio $t_{is} \in \{0, \dots, 23\}$, la estación (zona) $z_{is} \in \{0, \dots, Z-1\}$ y la duración $d_{is} \in \{0, \dots, D_{\max}\}$ en bloques de una hora, con $D_{\max} = 2$ (en dos horas a 40~kW se llena la batería desde cero). Una duración igual a cero indica que la sesión no se utiliza.
+Cada individuo representa un plan de recarga para la flota de taxis y se implementa mediante una solución de tipo \texttt{IntegerSolution} de jMetal~\cite{Durillo2011} (versión 5.11, la única en la que el código del curso compila sin cambios). Cada taxi $i$ dispone de $S = 2$ sesiones de recarga, y cada sesión $s$ se describe con tres enteros: la hora de inicio $t_{is} \in \{0, \dots, 23\}$, la estación (zona) $z_{is} \in \{0, \dots, Z-1\}$ y la duración $d_{is} \in \{0, \dots, D_{\max}\}$ en bloques de una hora, con $D_{\max} = 2$ (en dos horas a 40~kW se llena la batería desde cero). Una duración igual a cero indica que la sesión no se utiliza.
 
 El individuo es un vector de $3NS$ enteros (90 variables en la base y 300 en la compleja): la variable $k = 3(iS + s) + j$ es el campo $j$ (0: hora, 1: zona, 2: duración) de la sesión $s$ del taxi $i$. Todo vector dentro de las cotas es evaluable: las sesiones superpuestas o que pasan de medianoche no se descartan, sino que el simulador las repara sobre una copia, sin modificar el genotipo.
 
@@ -290,7 +309,7 @@ g_1 = \sum_i \max\bigl(0,\ -\text{SoC}^{\min}_i\bigr),\\
 g_2 = \sum_{z,h} \max\bigl(0,\ \text{ocup}(z,h) - \text{cap}(z,h)\bigr),
 \end{gather*}
 en kWh faltantes y en enchufes$\cdot$hora en exceso; el SoC no se recorta, para que $g_1$ mida cuánto
-falta. Para evaluar las soluciones no factibles, se calcula la función de violación total de restricciones $CV(x) = g_1 + g_2$ y se aplica la dominancia con restricciones de Deb: una solución factible domina a una no factible, y entre dos no factibles domina la de menor $CV$. Las violaciones se entregan a jMetal por separado de los objetivos.
+falta. Para evaluar las soluciones no factibles, se calcula la función de violación total de restricciones $CV(x) = g_1 + g_2$ y se aplica la dominancia con restricciones de Deb~\cite{Deb2000}: una solución factible domina a una no factible, y entre dos no factibles domina la de menor $CV$. Las violaciones se entregan a jMetal por separado de los objetivos.
 
 Se descartó penalizar los objetivos: habría que elegir un peso por restricción, y una solución que no carga cuesta 0 y podría parecer buena. También se descartó reparar cada hijo, porque una reparación de la batería que respete la capacidad compartida es en sí misma un problema de planificación. La factibilidad se busca, en cambio, desde la población inicial. Se detectó además que en jMetal~5.11 \texttt{createSolution()} crea soluciones sin lugar para las restricciones, que se perdían sin error; se corrigió en \texttt{SmartChargingProblem} y quedó protegido con un test.
 
@@ -332,7 +351,7 @@ Población inicial & 50\,\% heurística, 50\,\% aleatoria \\
 
 \textbf{Variantes de la inicialización.} NSGA-II-Aleatorio ($\rho = 0$) y NSGA-II-H10 ($\rho = 0{,}1$), iguales a NSGA-II en todo lo demás, miden el aporte de la heurística de seguridad.
 
-\textbf{AG monoobjetivo con $\varepsilon$-restricción (AG-Epsilon).} Como el conflicto entre los objetivos resultó estrecho (sección~\ref{sec:experimental}), cabe preguntarse si alcanza con optimizar solo el costo. El AG-Epsilon recorre el frente nivel por nivel: en el paso 0 minimiza $f_1$ sujeto a las restricciones, y en cada paso siguiente minimiza $f_1$ con $f_2 \le k$, donde $k$ es el $f_2$ de la última solución menos 1, hasta el piso de $f_2$, hasta que un paso no encuentre soluciones factibles o hasta agotar el presupuesto. Usa el mismo motor que NSGA-II con un solo objetivo (misma población, operadores, parámetros e inicialización en el paso 0), con $f_2 \le k$ como restricción adicional. Cada paso arranca con la población final del anterior. El presupuesto total es el de NSGA-II: el 20\,\% para el paso 0 y el resto repartido en partes iguales entre los niveles que faltan, recalculado en cada paso. El diseño y el criterio de comparación se fijaron antes de correrla; una primera versión sin arranque en caliente resultaba claramente débil y se corrigió antes, para no enfrentar a NSGA-II con un rival debilitado.
+\textbf{AG monoobjetivo con $\varepsilon$-restricción (AG-Epsilon).} Como el conflicto entre los objetivos resultó estrecho (sección~\ref{sec:experimental}), cabe preguntarse si alcanza con optimizar solo el costo. El AG-Epsilon aplica el método de la $\varepsilon$-restricción~\cite{Haimes1971} y recorre el frente nivel por nivel: en el paso 0 minimiza $f_1$ sujeto a las restricciones, y en cada paso siguiente minimiza $f_1$ con $f_2 \le k$, donde $k$ es el $f_2$ de la última solución menos 1, hasta el piso de $f_2$, hasta que un paso no encuentre soluciones factibles o hasta agotar el presupuesto. Usa el mismo motor que NSGA-II con un solo objetivo (misma población, operadores, parámetros e inicialización en el paso 0), con $f_2 \le k$ como restricción adicional. Cada paso arranca con la población final del anterior. El presupuesto total es el de NSGA-II: el 20\,\% para el paso 0 y el resto repartido en partes iguales entre los niveles que faltan, recalculado en cada paso. El diseño y el criterio de comparación se fijaron antes de correrla; una primera versión sin arranque en caliente resultaba claramente débil y se corrigió antes, para no enfrentar a NSGA-II con un rival debilitado.
 
 
 \section{Evaluación experimental}
@@ -393,8 +412,8 @@ Como el frente de Pareto real se desconoce, se aproxima con un \emph{frente de r
 soluciones factibles no dominadas de todas las corridas de todos los algoritmos en la instancia.
 Para evaluar la calidad de los frentes se usaron las métricas del curso: de convergencia (número de
 puntos no dominados, número de puntos en el frente de referencia, distancia generacional (GD) y tasa
-de error), de diversidad (\textit{spacing} y \textit{spread}) y combinadas (hipervolumen (HV) e
-hipervolumen relativo, con los objetivos normalizados por el mínimo y el máximo de la instancia y el
+de error), de diversidad (\textit{spacing} y \textit{spread}) y combinadas (hipervolumen (HV)
+\cite{Zitzler1999} e hipervolumen relativo, con los objetivos normalizados por el mínimo y el máximo de la instancia y el
 punto de referencia $(1{,}1;\ 1{,}1)$), además del tiempo de cómputo. Solo se consideran soluciones
 factibles, dado que las no factibles no representan planes de carga válidos. Los resultados se
 resumen con la media y la desviación estándar, y las diferencias se contrastan con la prueba no
@@ -522,7 +541,7 @@ Error &  &  &  &  & 1044 \\
     \label{fig:calibracion}
 \end{figure*}
 
-\begin{table*}[p]
+\begin{table*}[!t]
 \centering
 \scriptsize
 \caption{Resultados de la calibración por configuración: HV (media $\pm$ desvío de 30 corridas), mejor $f_1$ y tiempo medio por corrida. Los tiempos se midieron con varias corridas en paralelo: sirven para comparar configuraciones, no como tiempo absoluto.}
@@ -581,17 +600,73 @@ individuos, NSGA-II corre 500 generaciones.
 
 \subsection{Reporte de Resultados}
 
-Las Tablas~\ref{tab:conv_base_s01} a \ref{tab:div_compleja_s03} resumen las métricas por instancia;
-la Tabla~\ref{tab:mw_hv}, las pruebas de Mann--Whitney sobre el HV relativo; la
-Tabla~\ref{tab:mejores-objetivos}, los mejores valores de cada objetivo y una solución de compromiso;
-y las Figs.~\ref{fig:frentes}, \ref{fig:hv} y \ref{fig:convergencia}, los frentes, la distribución
-del HV y su evolución.
+La Tabla~\ref{tab:resumen} reúne las métricas de las seis instancias; la Tabla~\ref{tab:mw_hv}, las
+pruebas de Mann--Whitney sobre el HV relativo; la Tabla~\ref{tab:mejores-objetivos}, los mejores
+valores de cada objetivo y una solución de compromiso; la Tabla~\ref{tab:gap}, la distancia a una cota
+inferior del costo; y las Figs.~\ref{fig:frentes}, \ref{fig:hv} y \ref{fig:convergencia}, los
+frentes, la distribución del HV y su evolución.
 
 Dos observaciones valen para todas las instancias. La tasa de error es cercana a 1 y el número de
 puntos en el frente de referencia cercano a 0 porque ese frente es muy chico (3 a 13 puntos) y lo
 aportan sobre todo las mejores corridas de NSGA-II-Aleatorio; por eso la GD y el HV son más
-informativos. El HV supera 1 porque el punto de referencia $(1{,}1;\ 1{,}1)$ está fuera del cuadrado
-unitario.
+informativos. Por la misma razón la tasa de error de NSGA-II no indica un mal resultado: sus frentes
+quedan a una GD de 0,03--0,06 del frente de referencia, pero casi ningún punto coincide exactamente
+con él.
+
+\begin{table*}[!t]
+\centering
+\scriptsize
+\caption{Métricas de convergencia, diversidad, hipervolumen relativo y tiempo por instancia (media $\pm$ desvío de 30 corridas; las heurísticas ávidas son deterministas). La búsqueda aleatoria no encuentra soluciones factibles en ninguna corrida y se omite. ``--'': sin soluciones factibles o con un solo punto.}
+\label{tab:resumen}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{llcccc|cccc}
+\toprule
+Instancia & Algoritmo & \# no dom. & \# en el FP & GD & Tasa de error & Spacing & Spread & HV relativo & Tiempo (s) \\
+\midrule
+\multirow{6}{*}{\texttt{base\_s01}} & NSGA-II & 3,87 $\pm$ 0,78 & 0,00 $\pm$ 0,00 & 0,0610 $\pm$ 0,0174 & 1,000 $\pm$ 0,000 & 0,0071 $\pm$ 0,0016 & 0,477 $\pm$ 0,115 & 0,8878 $\pm$ 0,0304 & 2,42 $\pm$ 0,39 \\
+ & NSGA-II-H10 & 4,27 $\pm$ 1,05 & 0,10 $\pm$ 0,55 & 0,0504 $\pm$ 0,0178 & 0,975 $\pm$ 0,137 & 0,0080 $\pm$ 0,0092 & 0,415 $\pm$ 0,103 & 0,9099 $\pm$ 0,0351 & 2,40 $\pm$ 0,31 \\
+ & NSGA-II-Aleatorio & 4,53 $\pm$ 1,53 & 0,07 $\pm$ 0,25 & 0,0219 $\pm$ 0,0133 & 0,984 $\pm$ 0,059 & 0,0129 $\pm$ 0,0155 & 0,256 $\pm$ 0,157 & 0,9036 $\pm$ 0,2464 & 2,41 $\pm$ 0,47 \\
+ & AG-Epsilon & 3,67 $\pm$ 1,54 & 0,00 $\pm$ 0,00 & 0,0679 $\pm$ 0,0164 & 1,000 $\pm$ 0,000 & 0,0097 $\pm$ 0,0170 & 0,540 $\pm$ 0,154 & 0,8763 $\pm$ 0,0422 & 2,50 $\pm$ 0,33 \\
+ & Greedy espacial & 1,00 & 0,00 & 0,9848 & 1,000 & -- & -- & 0,0708 & 0,02 \\
+ & Greedy económica & 3,00 & 0,00 & 0,5209 & 1,000 & 0,3188 & 0,903 & 0,1622 & 0,02 \\
+\midrule
+\multirow{6}{*}{\texttt{base\_s02}} & NSGA-II & 3,97 $\pm$ 1,19 & 0,00 $\pm$ 0,00 & 0,0515 $\pm$ 0,0169 & 1,000 $\pm$ 0,000 & 0,0090 $\pm$ 0,0152 & 0,366 $\pm$ 0,169 & 0,9274 $\pm$ 0,0247 & 2,50 $\pm$ 0,56 \\
+ & NSGA-II-H10 & 3,47 $\pm$ 1,17 & 0,00 $\pm$ 0,00 & 0,0502 $\pm$ 0,0214 & 1,000 $\pm$ 0,000 & 0,0058 $\pm$ 0,0037 & 0,402 $\pm$ 0,189 & 0,9254 $\pm$ 0,0274 & 2,47 $\pm$ 0,52 \\
+ & NSGA-II-Aleatorio & 4,23 $\pm$ 0,86 & 0,13 $\pm$ 0,73 & 0,0348 $\pm$ 0,0209 & 0,967 $\pm$ 0,183 & 0,0043 $\pm$ 0,0028 & 0,221 $\pm$ 0,110 & 0,9563 $\pm$ 0,0275 & 2,36 $\pm$ 0,24 \\
+ & AG-Epsilon & 3,03 $\pm$ 0,85 & 0,00 $\pm$ 0,00 & 0,0577 $\pm$ 0,0209 & 1,000 $\pm$ 0,000 & 0,0120 $\pm$ 0,0286 & 0,438 $\pm$ 0,179 & 0,9090 $\pm$ 0,0262 & 2,50 $\pm$ 0,25 \\
+ & Greedy espacial & 1,00 & 0,00 & 1,0000 & 1,000 & -- & -- & 0,0417 & 0,02 \\
+ & Greedy económica & 2,00 & 0,00 & 0,6071 & 1,000 & 0,0000 & 0,879 & 0,1575 & 0,01 \\
+\midrule
+\multirow{6}{*}{\texttt{base\_s03}} & NSGA-II & 3,67 $\pm$ 0,66 & 0,00 $\pm$ 0,00 & 0,0533 $\pm$ 0,0201 & 1,000 $\pm$ 0,000 & 0,0088 $\pm$ 0,0181 & 0,291 $\pm$ 0,078 & 0,9461 $\pm$ 0,0176 & 2,56 $\pm$ 0,34 \\
+ & NSGA-II-H10 & 3,47 $\pm$ 0,73 & 0,00 $\pm$ 0,00 & 0,0531 $\pm$ 0,0233 & 1,000 $\pm$ 0,000 & 0,0089 $\pm$ 0,0169 & 0,300 $\pm$ 0,108 & 0,9392 $\pm$ 0,0233 & 2,64 $\pm$ 0,51 \\
+ & NSGA-II-Aleatorio & 4,03 $\pm$ 1,16 & 0,00 $\pm$ 0,00 & 0,0654 $\pm$ 0,0339 & 1,000 $\pm$ 0,000 & 0,0085 $\pm$ 0,0193 & 0,325 $\pm$ 0,107 & 0,9559 $\pm$ 0,0238 & 2,50 $\pm$ 0,32 \\
+ & AG-Epsilon & 2,70 $\pm$ 0,79 & 0,10 $\pm$ 0,55 & 0,0418 $\pm$ 0,0178 & 0,967 $\pm$ 0,183 & 0,0113 $\pm$ 0,0282 & 0,365 $\pm$ 0,179 & 0,9470 $\pm$ 0,0201 & 2,77 $\pm$ 0,53 \\
+ & Greedy espacial & 2,00 & 0,00 & 0,7287 & 1,000 & 0,0000 & 0,915 & 0,0511 & 0,02 \\
+ & Greedy económica & 2,00 & 0,00 & 0,6073 & 1,000 & 0,0000 & 0,901 & 0,1272 & 0,01 \\
+\midrule
+\multirow{6}{*}{\texttt{compleja\_s01}} & NSGA-II & 9,20 $\pm$ 1,86 & 0,00 $\pm$ 0,00 & 0,0310 $\pm$ 0,0063 & 1,000 $\pm$ 0,000 & 0,0058 $\pm$ 0,0051 & 0,466 $\pm$ 0,090 & 0,8662 $\pm$ 0,0314 & 3,93 $\pm$ 0,39 \\
+ & NSGA-II-H10 & 9,87 $\pm$ 1,93 & 0,00 $\pm$ 0,00 & 0,0285 $\pm$ 0,0064 & 1,000 $\pm$ 0,000 & 0,0051 $\pm$ 0,0029 & 0,423 $\pm$ 0,089 & 0,8666 $\pm$ 0,0341 & 3,93 $\pm$ 0,51 \\
+ & NSGA-II-Aleatorio & 9,50 $\pm$ 4,14 & 0,43 $\pm$ 1,14 & 0,0122 $\pm$ 0,0065 & 0,945 $\pm$ 0,138 & 0,0054 $\pm$ 0,0029 & 0,350 $\pm$ 0,101 & 0,7433 $\pm$ 0,3020 & 3,89 $\pm$ 0,43 \\
+ & AG-Epsilon & 5,10 $\pm$ 1,92 & 0,00 $\pm$ 0,00 & 0,0635 $\pm$ 0,0200 & 1,000 $\pm$ 0,000 & 0,0118 $\pm$ 0,0128 & 0,738 $\pm$ 0,109 & 0,7483 $\pm$ 0,0539 & 3,73 $\pm$ 0,53 \\
+ & Greedy espacial & 2,00 & 0,00 & 0,7192 & 1,000 & 0,0000 & 0,942 & 0,0250 & 0,03 \\
+ & Greedy económica & 0,00 & 0,00 & -- & -- & -- & -- & 0,0000 & 0,02 \\
+\midrule
+\multirow{6}{*}{\texttt{compleja\_s02}} & NSGA-II & 8,17 $\pm$ 1,58 & 0,00 $\pm$ 0,00 & 0,0428 $\pm$ 0,0096 & 1,000 $\pm$ 0,000 & 0,0041 $\pm$ 0,0032 & 0,475 $\pm$ 0,083 & 0,7822 $\pm$ 0,0446 & 3,87 $\pm$ 0,28 \\
+ & NSGA-II-H10 & 7,87 $\pm$ 1,63 & 0,00 $\pm$ 0,00 & 0,0356 $\pm$ 0,0080 & 1,000 $\pm$ 0,000 & 0,0048 $\pm$ 0,0044 & 0,471 $\pm$ 0,102 & 0,8251 $\pm$ 0,0419 & 3,90 $\pm$ 0,43 \\
+ & NSGA-II-Aleatorio & 6,50 $\pm$ 4,91 & 0,40 $\pm$ 1,71 & 0,0155 $\pm$ 0,0105 & 0,940 $\pm$ 0,209 & 0,0051 $\pm$ 0,0042 & 0,343 $\pm$ 0,117 & 0,5736 $\pm$ 0,4166 & 3,98 $\pm$ 0,63 \\
+ & AG-Epsilon & 2,53 $\pm$ 1,61 & 0,00 $\pm$ 0,00 & 0,1147 $\pm$ 0,0434 & 1,000 $\pm$ 0,000 & 0,0068 $\pm$ 0,0106 & 0,777 $\pm$ 0,082 & 0,6578 $\pm$ 0,0562 & 3,35 $\pm$ 0,61 \\
+ & Greedy espacial & 1,00 & 0,00 & 1,0850 & 1,000 & -- & -- & 0,0084 & 0,06 \\
+ & Greedy económica & 0,00 & 0,00 & -- & -- & -- & -- & 0,0000 & 0,02 \\
+\midrule
+\multirow{6}{*}{\texttt{compleja\_s03}} & NSGA-II & 7,93 $\pm$ 1,72 & 0,00 $\pm$ 0,00 & 0,0501 $\pm$ 0,0086 & 1,000 $\pm$ 0,000 & 0,0061 $\pm$ 0,0044 & 0,584 $\pm$ 0,082 & 0,8061 $\pm$ 0,0243 & 3,86 $\pm$ 0,29 \\
+ & NSGA-II-H10 & 8,23 $\pm$ 1,52 & 0,00 $\pm$ 0,00 & 0,0397 $\pm$ 0,0096 & 1,000 $\pm$ 0,000 & 0,0054 $\pm$ 0,0041 & 0,528 $\pm$ 0,085 & 0,8383 $\pm$ 0,0349 & 3,91 $\pm$ 0,49 \\
+ & NSGA-II-Aleatorio & 5,70 $\pm$ 4,56 & 0,40 $\pm$ 1,38 & 0,0117 $\pm$ 0,0054 & 0,920 $\pm$ 0,234 & 0,0049 $\pm$ 0,0041 & 0,375 $\pm$ 0,117 & 0,5816 $\pm$ 0,4510 & 3,94 $\pm$ 0,46 \\
+ & AG-Epsilon & 3,67 $\pm$ 2,17 & 0,00 $\pm$ 0,00 & 0,0976 $\pm$ 0,0293 & 1,000 $\pm$ 0,000 & 0,0065 $\pm$ 0,0115 & 0,829 $\pm$ 0,091 & 0,7308 $\pm$ 0,0430 & 3,54 $\pm$ 0,57 \\
+ & Greedy espacial & 1,00 & 0,00 & 1,1592 & 1,000 & -- & -- & 0,0083 & 0,04 \\
+ & Greedy económica & 0,00 & 0,00 & -- & -- & -- & -- & 0,0000 & 0,02 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
 
 \subsubsection{Instancia 1 (\texttt{base\_s01})}
 \texttt{base\_s01} tiene 15 taxis en 3 zonas de Nanshan (90 variables). Los taxis están en el área en 93 de las 360 horas-taxi, con una demanda total de 77 y un piso de $f_2$ de 30; la flota tiene que cargar unos 1.090~kWh en el día.
@@ -605,47 +680,6 @@ NSGA-II, NSGA-II-H10 y AG-Epsilon obtienen un HV relativo similar (0,88--0,91, s
     \label{fig:disp_base_s01}
 \end{figure}
 
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{\# no dominados} & \textbf{\# en el FP} & \textbf{GD} & \textbf{Tasa de error} \\
-\hline
-\texttt{ag\_epsilon} & 3,67 $\pm$ 1,54 & 0,00 $\pm$ 0,00 & 0,0679 $\pm$ 0,0164 & 1,000 $\pm$ 0,000 \\
-\texttt{aleatoria} & 0,00 $\pm$ 0,00 & 0,00 $\pm$ 0,00 & - & - \\
-\texttt{greedy\_economico} & 3,00 & 0,00 & 0,5209 & 1,000 \\
-\texttt{greedy\_espacial} & 1,00 & 0,00 & 0,9848 & 1,000 \\
-\texttt{nsgaii} & 3,87 $\pm$ 0,78 & 0,00 $\pm$ 0,00 & 0,0610 $\pm$ 0,0174 & 1,000 $\pm$ 0,000 \\
-\texttt{nsgaii\_aleatorio} & 4,53 $\pm$ 1,53 & 0,07 $\pm$ 0,25 & 0,0219 $\pm$ 0,0133 & 0,984 $\pm$ 0,059 \\
-\texttt{nsgaii\_h10} & 4,27 $\pm$ 1,05 & 0,10 $\pm$ 0,55 & 0,0504 $\pm$ 0,0178 & 0,975 $\pm$ 0,137 \\
-\hline
-\end{tabular}}
-\caption{Convergencia al frente de referencia para la instancia \texttt{base\_s01} (media $\pm$ desvío).}
-\label{tab:conv_base_s01}
-\end{table}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{Spacing} & \textbf{Spread} & \textbf{HV} & \textbf{HV relativo} & \textbf{Tiempo (s)} \\
-\hline
-\texttt{ag\_epsilon} & 0,0097 $\pm$ 0,0170 & 0,540 $\pm$ 0,154 & 1,0526 $\pm$ 0,0507 & 0,8763 $\pm$ 0,0422 & 2,50 $\pm$ 0,33 \\
-\texttt{aleatoria} & - & - & 0,0000 $\pm$ 0,0000 & 0,0000 $\pm$ 0,0000 & 0,59 $\pm$ 0,19 \\
-\texttt{greedy\_economico} & 0,3188 & 0,903 & 0,1949 & 0,1622 & 0,02 \\
-\texttt{greedy\_espacial} & - & - & 0,0850 & 0,0708 & 0,02 \\
-\texttt{nsgaii} & 0,0071 $\pm$ 0,0016 & 0,477 $\pm$ 0,115 & 1,0664 $\pm$ 0,0365 & 0,8878 $\pm$ 0,0304 & 2,42 $\pm$ 0,39 \\
-\texttt{nsgaii\_aleatorio} & 0,0129 $\pm$ 0,0155 & 0,256 $\pm$ 0,157 & 1,0853 $\pm$ 0,2960 & 0,9036 $\pm$ 0,2464 & 2,41 $\pm$ 0,47 \\
-\texttt{nsgaii\_h10} & 0,0080 $\pm$ 0,0092 & 0,415 $\pm$ 0,103 & 1,0929 $\pm$ 0,0422 & 0,9099 $\pm$ 0,0351 & 2,40 $\pm$ 0,31 \\
-\hline
-\end{tabular}}
-\caption{Diversidad, hipervolumen y tiempo para la instancia \texttt{base\_s01} (media $\pm$ desvío).}
-\label{tab:div_base_s01}
-\end{table}
-
-
 \subsubsection{Instancia 2 (\texttt{base\_s02})}
 \texttt{base\_s02} tiene 15 taxis en 3 zonas de Nanshan (90 variables). Los taxis están en el área en 87 de las 360 horas-taxi, con una demanda total de 75 y un piso de $f_2$ de 30; la flota tiene que cargar unos 1.110~kWh en el día, la mayor exigencia entre las instancias base.
 
@@ -657,47 +691,6 @@ NSGA-II obtiene un HV relativo de 0,927 y es significativamente mejor que AG-Eps
     \caption{Soluciones de todas las corridas de cada algoritmo en la instancia 2: a la izquierda todas (vacío = no factible), a la derecha solo las factibles.}
     \label{fig:disp_base_s02}
 \end{figure}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{\# no dominados} & \textbf{\# en el FP} & \textbf{GD} & \textbf{Tasa de error} \\
-\hline
-\texttt{ag\_epsilon} & 3,03 $\pm$ 0,85 & 0,00 $\pm$ 0,00 & 0,0577 $\pm$ 0,0209 & 1,000 $\pm$ 0,000 \\
-\texttt{aleatoria} & 0,00 $\pm$ 0,00 & 0,00 $\pm$ 0,00 & - & - \\
-\texttt{greedy\_economico} & 2,00 & 0,00 & 0,6071 & 1,000 \\
-\texttt{greedy\_espacial} & 1,00 & 0,00 & 1,0000 & 1,000 \\
-\texttt{nsgaii} & 3,97 $\pm$ 1,19 & 0,00 $\pm$ 0,00 & 0,0515 $\pm$ 0,0169 & 1,000 $\pm$ 0,000 \\
-\texttt{nsgaii\_aleatorio} & 4,23 $\pm$ 0,86 & 0,13 $\pm$ 0,73 & 0,0348 $\pm$ 0,0209 & 0,967 $\pm$ 0,183 \\
-\texttt{nsgaii\_h10} & 3,47 $\pm$ 1,17 & 0,00 $\pm$ 0,00 & 0,0502 $\pm$ 0,0214 & 1,000 $\pm$ 0,000 \\
-\hline
-\end{tabular}}
-\caption{Convergencia al frente de referencia para la instancia \texttt{base\_s02} (media $\pm$ desvío).}
-\label{tab:conv_base_s02}
-\end{table}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{Spacing} & \textbf{Spread} & \textbf{HV} & \textbf{HV relativo} & \textbf{Tiempo (s)} \\
-\hline
-\texttt{ag\_epsilon} & 0,0120 $\pm$ 0,0286 & 0,438 $\pm$ 0,179 & 1,0895 $\pm$ 0,0314 & 0,9090 $\pm$ 0,0262 & 2,50 $\pm$ 0,25 \\
-\texttt{aleatoria} & - & - & 0,0000 $\pm$ 0,0000 & 0,0000 $\pm$ 0,0000 & 0,55 $\pm$ 0,08 \\
-\texttt{greedy\_economico} & 0,0000 & 0,879 & 0,1888 & 0,1575 & 0,01 \\
-\texttt{greedy\_espacial} & - & - & 0,0500 & 0,0417 & 0,02 \\
-\texttt{nsgaii} & 0,0090 $\pm$ 0,0152 & 0,366 $\pm$ 0,169 & 1,1115 $\pm$ 0,0296 & 0,9274 $\pm$ 0,0247 & 2,50 $\pm$ 0,56 \\
-\texttt{nsgaii\_aleatorio} & 0,0043 $\pm$ 0,0028 & 0,221 $\pm$ 0,110 & 1,1462 $\pm$ 0,0330 & 0,9563 $\pm$ 0,0275 & 2,36 $\pm$ 0,24 \\
-\texttt{nsgaii\_h10} & 0,0058 $\pm$ 0,0037 & 0,402 $\pm$ 0,189 & 1,1091 $\pm$ 0,0329 & 0,9254 $\pm$ 0,0274 & 2,47 $\pm$ 0,52 \\
-\hline
-\end{tabular}}
-\caption{Diversidad, hipervolumen y tiempo para la instancia \texttt{base\_s02} (media $\pm$ desvío).}
-\label{tab:div_base_s02}
-\end{table}
-
 
 \subsubsection{Instancia 3 (\texttt{base\_s03})}
 \texttt{base\_s03} tiene 15 taxis en las mismas 3 zonas. Es la instancia base de menor demanda (68) y con los taxis que menos recorren (mediana de 394~km por día, unos 1.010~kWh a cargar), pero tiene el piso de $f_2$ más alto (32).
@@ -711,47 +704,6 @@ Todos los algoritmos estocásticos obtienen un HV relativo entre 0,94 y 0,96 y n
     \label{fig:disp_base_s03}
 \end{figure}
 
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{\# no dominados} & \textbf{\# en el FP} & \textbf{GD} & \textbf{Tasa de error} \\
-\hline
-\texttt{ag\_epsilon} & 2,70 $\pm$ 0,79 & 0,10 $\pm$ 0,55 & 0,0418 $\pm$ 0,0178 & 0,967 $\pm$ 0,183 \\
-\texttt{aleatoria} & 0,00 $\pm$ 0,00 & 0,00 $\pm$ 0,00 & - & - \\
-\texttt{greedy\_economico} & 2,00 & 0,00 & 0,6073 & 1,000 \\
-\texttt{greedy\_espacial} & 2,00 & 0,00 & 0,7287 & 1,000 \\
-\texttt{nsgaii} & 3,67 $\pm$ 0,66 & 0,00 $\pm$ 0,00 & 0,0533 $\pm$ 0,0201 & 1,000 $\pm$ 0,000 \\
-\texttt{nsgaii\_aleatorio} & 4,03 $\pm$ 1,16 & 0,00 $\pm$ 0,00 & 0,0654 $\pm$ 0,0339 & 1,000 $\pm$ 0,000 \\
-\texttt{nsgaii\_h10} & 3,47 $\pm$ 0,73 & 0,00 $\pm$ 0,00 & 0,0531 $\pm$ 0,0233 & 1,000 $\pm$ 0,000 \\
-\hline
-\end{tabular}}
-\caption{Convergencia al frente de referencia para la instancia \texttt{base\_s03} (media $\pm$ desvío).}
-\label{tab:conv_base_s03}
-\end{table}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{Spacing} & \textbf{Spread} & \textbf{HV} & \textbf{HV relativo} & \textbf{Tiempo (s)} \\
-\hline
-\texttt{ag\_epsilon} & 0,0113 $\pm$ 0,0282 & 0,365 $\pm$ 0,179 & 1,1414 $\pm$ 0,0243 & 0,9470 $\pm$ 0,0201 & 2,77 $\pm$ 0,53 \\
-\texttt{aleatoria} & - & - & 0,0000 $\pm$ 0,0000 & 0,0000 $\pm$ 0,0000 & 0,55 $\pm$ 0,05 \\
-\texttt{greedy\_economico} & 0,0000 & 0,901 & 0,1533 & 0,1272 & 0,01 \\
-\texttt{greedy\_espacial} & 0,0000 & 0,915 & 0,0616 & 0,0511 & 0,02 \\
-\texttt{nsgaii} & 0,0088 $\pm$ 0,0181 & 0,291 $\pm$ 0,078 & 1,1402 $\pm$ 0,0212 & 0,9461 $\pm$ 0,0176 & 2,56 $\pm$ 0,34 \\
-\texttt{nsgaii\_aleatorio} & 0,0085 $\pm$ 0,0193 & 0,325 $\pm$ 0,107 & 1,1520 $\pm$ 0,0286 & 0,9559 $\pm$ 0,0238 & 2,50 $\pm$ 0,32 \\
-\texttt{nsgaii\_h10} & 0,0089 $\pm$ 0,0169 & 0,300 $\pm$ 0,108 & 1,1319 $\pm$ 0,0280 & 0,9392 $\pm$ 0,0233 & 2,64 $\pm$ 0,51 \\
-\hline
-\end{tabular}}
-\caption{Diversidad, hipervolumen y tiempo para la instancia \texttt{base\_s03} (media $\pm$ desvío).}
-\label{tab:div_base_s03}
-\end{table}
-
-
 \subsubsection{Instancia 4 (\texttt{compleja\_s01})}
 \texttt{compleja\_s01} tiene 50 taxis en 6 zonas de Nanshan (300 variables). Los taxis están en el área en 328 de las 1.200 horas-taxi, con una demanda total de 415 y un piso de $f_2$ de 178; la flota tiene que cargar unos 3.890~kWh, la mayor exigencia de energía entre las complejas, con 33 a 38 enchufes por hora.
 
@@ -763,47 +715,6 @@ NSGA-II y NSGA-II-H10 obtienen el mismo HV relativo (0,87) y son significativame
     \caption{Soluciones de todas las corridas de cada algoritmo en la instancia 4: a la izquierda todas (vacío = no factible), a la derecha solo las factibles.}
     \label{fig:disp_compleja_s01}
 \end{figure}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{\# no dominados} & \textbf{\# en el FP} & \textbf{GD} & \textbf{Tasa de error} \\
-\hline
-\texttt{ag\_epsilon} & 5,10 $\pm$ 1,92 & 0,00 $\pm$ 0,00 & 0,0635 $\pm$ 0,0200 & 1,000 $\pm$ 0,000 \\
-\texttt{aleatoria} & 0,00 $\pm$ 0,00 & 0,00 $\pm$ 0,00 & - & - \\
-\texttt{greedy\_economico} & 0,00 & 0,00 & - & - \\
-\texttt{greedy\_espacial} & 2,00 & 0,00 & 0,7192 & 1,000 \\
-\texttt{nsgaii} & 9,20 $\pm$ 1,86 & 0,00 $\pm$ 0,00 & 0,0310 $\pm$ 0,0063 & 1,000 $\pm$ 0,000 \\
-\texttt{nsgaii\_aleatorio} & 9,50 $\pm$ 4,14 & 0,43 $\pm$ 1,14 & 0,0122 $\pm$ 0,0065 & 0,945 $\pm$ 0,138 \\
-\texttt{nsgaii\_h10} & 9,87 $\pm$ 1,93 & 0,00 $\pm$ 0,00 & 0,0285 $\pm$ 0,0064 & 1,000 $\pm$ 0,000 \\
-\hline
-\end{tabular}}
-\caption{Convergencia al frente de referencia para la instancia \texttt{compleja\_s01} (media $\pm$ desvío).}
-\label{tab:conv_compleja_s01}
-\end{table}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{Spacing} & \textbf{Spread} & \textbf{HV} & \textbf{HV relativo} & \textbf{Tiempo (s)} \\
-\hline
-\texttt{ag\_epsilon} & 0,0118 $\pm$ 0,0128 & 0,738 $\pm$ 0,109 & 0,8856 $\pm$ 0,0638 & 0,7483 $\pm$ 0,0539 & 3,73 $\pm$ 0,53 \\
-\texttt{aleatoria} & - & - & 0,0000 $\pm$ 0,0000 & 0,0000 $\pm$ 0,0000 & 1,83 $\pm$ 0,20 \\
-\texttt{greedy\_economico} & - & - & 0,0000 & 0,0000 & 0,02 \\
-\texttt{greedy\_espacial} & 0,0000 & 0,942 & 0,0296 & 0,0250 & 0,03 \\
-\texttt{nsgaii} & 0,0058 $\pm$ 0,0051 & 0,466 $\pm$ 0,090 & 1,0251 $\pm$ 0,0371 & 0,8662 $\pm$ 0,0314 & 3,93 $\pm$ 0,39 \\
-\texttt{nsgaii\_aleatorio} & 0,0054 $\pm$ 0,0029 & 0,350 $\pm$ 0,101 & 0,8797 $\pm$ 0,3574 & 0,7433 $\pm$ 0,3020 & 3,89 $\pm$ 0,43 \\
-\texttt{nsgaii\_h10} & 0,0051 $\pm$ 0,0029 & 0,423 $\pm$ 0,089 & 1,0255 $\pm$ 0,0404 & 0,8666 $\pm$ 0,0341 & 3,93 $\pm$ 0,51 \\
-\hline
-\end{tabular}}
-\caption{Diversidad, hipervolumen y tiempo para la instancia \texttt{compleja\_s01} (media $\pm$ desvío).}
-\label{tab:div_compleja_s01}
-\end{table}
-
 
 \subsubsection{Instancia 5 (\texttt{compleja\_s02})}
 \texttt{compleja\_s02} tiene 50 taxis en las mismas 6 zonas, con la mayor disponibilidad de las complejas (336 horas-taxi), una demanda total de 412 y un piso de $f_2$ de 176; la flota tiene que cargar unos 3.800~kWh.
@@ -817,47 +728,6 @@ Es la instancia más difícil: NSGA-II-Aleatorio no encuentra soluciones factibl
     \label{fig:disp_compleja_s02}
 \end{figure}
 
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{\# no dominados} & \textbf{\# en el FP} & \textbf{GD} & \textbf{Tasa de error} \\
-\hline
-\texttt{ag\_epsilon} & 2,53 $\pm$ 1,61 & 0,00 $\pm$ 0,00 & 0,1147 $\pm$ 0,0434 & 1,000 $\pm$ 0,000 \\
-\texttt{aleatoria} & 0,00 $\pm$ 0,00 & 0,00 $\pm$ 0,00 & - & - \\
-\texttt{greedy\_economico} & 0,00 & 0,00 & - & - \\
-\texttt{greedy\_espacial} & 1,00 & 0,00 & 1,0850 & 1,000 \\
-\texttt{nsgaii} & 8,17 $\pm$ 1,58 & 0,00 $\pm$ 0,00 & 0,0428 $\pm$ 0,0096 & 1,000 $\pm$ 0,000 \\
-\texttt{nsgaii\_aleatorio} & 6,50 $\pm$ 4,91 & 0,40 $\pm$ 1,71 & 0,0155 $\pm$ 0,0105 & 0,940 $\pm$ 0,209 \\
-\texttt{nsgaii\_h10} & 7,87 $\pm$ 1,63 & 0,00 $\pm$ 0,00 & 0,0356 $\pm$ 0,0080 & 1,000 $\pm$ 0,000 \\
-\hline
-\end{tabular}}
-\caption{Convergencia al frente de referencia para la instancia \texttt{compleja\_s02} (media $\pm$ desvío).}
-\label{tab:conv_compleja_s02}
-\end{table}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{Spacing} & \textbf{Spread} & \textbf{HV} & \textbf{HV relativo} & \textbf{Tiempo (s)} \\
-\hline
-\texttt{ag\_epsilon} & 0,0068 $\pm$ 0,0106 & 0,777 $\pm$ 0,082 & 0,7839 $\pm$ 0,0670 & 0,6578 $\pm$ 0,0562 & 3,35 $\pm$ 0,61 \\
-\texttt{aleatoria} & - & - & 0,0000 $\pm$ 0,0000 & 0,0000 $\pm$ 0,0000 & 1,87 $\pm$ 0,25 \\
-\texttt{greedy\_economico} & - & - & 0,0000 & 0,0000 & 0,02 \\
-\texttt{greedy\_espacial} & - & - & 0,0100 & 0,0084 & 0,06 \\
-\texttt{nsgaii} & 0,0041 $\pm$ 0,0032 & 0,475 $\pm$ 0,083 & 0,9321 $\pm$ 0,0531 & 0,7822 $\pm$ 0,0446 & 3,87 $\pm$ 0,28 \\
-\texttt{nsgaii\_aleatorio} & 0,0051 $\pm$ 0,0042 & 0,343 $\pm$ 0,117 & 0,6835 $\pm$ 0,4964 & 0,5736 $\pm$ 0,4166 & 3,98 $\pm$ 0,63 \\
-\texttt{nsgaii\_h10} & 0,0048 $\pm$ 0,0044 & 0,471 $\pm$ 0,102 & 0,9832 $\pm$ 0,0500 & 0,8251 $\pm$ 0,0419 & 3,90 $\pm$ 0,43 \\
-\hline
-\end{tabular}}
-\caption{Diversidad, hipervolumen y tiempo para la instancia \texttt{compleja\_s02} (media $\pm$ desvío).}
-\label{tab:div_compleja_s02}
-\end{table}
-
-
 \subsubsection{Instancia 6 (\texttt{compleja\_s03})}
 \texttt{compleja\_s03} tiene 50 taxis en las mismas 6 zonas. Es la compleja de mayor demanda (425) y de menor energía a cargar (unos 3.700~kWh), con 329 horas-taxi disponibles y un piso de $f_2$ de 177.
 
@@ -869,47 +739,6 @@ El comportamiento es el de \texttt{compleja\_s02}: NSGA-II-H10 (HV relativo 0,84
     \caption{Soluciones de todas las corridas de cada algoritmo en la instancia 6: a la izquierda todas (vacío = no factible), a la derecha solo las factibles.}
     \label{fig:disp_compleja_s03}
 \end{figure}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{\# no dominados} & \textbf{\# en el FP} & \textbf{GD} & \textbf{Tasa de error} \\
-\hline
-\texttt{ag\_epsilon} & 3,67 $\pm$ 2,17 & 0,00 $\pm$ 0,00 & 0,0976 $\pm$ 0,0293 & 1,000 $\pm$ 0,000 \\
-\texttt{aleatoria} & 0,00 $\pm$ 0,00 & 0,00 $\pm$ 0,00 & - & - \\
-\texttt{greedy\_economico} & 0,00 & 0,00 & - & - \\
-\texttt{greedy\_espacial} & 1,00 & 0,00 & 1,1592 & 1,000 \\
-\texttt{nsgaii} & 7,93 $\pm$ 1,72 & 0,00 $\pm$ 0,00 & 0,0501 $\pm$ 0,0086 & 1,000 $\pm$ 0,000 \\
-\texttt{nsgaii\_aleatorio} & 5,70 $\pm$ 4,56 & 0,40 $\pm$ 1,38 & 0,0117 $\pm$ 0,0054 & 0,920 $\pm$ 0,234 \\
-\texttt{nsgaii\_h10} & 8,23 $\pm$ 1,52 & 0,00 $\pm$ 0,00 & 0,0397 $\pm$ 0,0096 & 1,000 $\pm$ 0,000 \\
-\hline
-\end{tabular}}
-\caption{Convergencia al frente de referencia para la instancia \texttt{compleja\_s03} (media $\pm$ desvío).}
-\label{tab:conv_compleja_s03}
-\end{table}
-
-\begin{table}[H]
-\centering
-\scriptsize
-\resizebox{\columnwidth}{!}{\begin{tabular}{|l|c|c|c|c|c|}
-\hline
-\textbf{Algoritmo} & \textbf{Spacing} & \textbf{Spread} & \textbf{HV} & \textbf{HV relativo} & \textbf{Tiempo (s)} \\
-\hline
-\texttt{ag\_epsilon} & 0,0065 $\pm$ 0,0115 & 0,829 $\pm$ 0,091 & 0,8772 $\pm$ 0,0516 & 0,7308 $\pm$ 0,0430 & 3,54 $\pm$ 0,57 \\
-\texttt{aleatoria} & - & - & 0,0000 $\pm$ 0,0000 & 0,0000 $\pm$ 0,0000 & 1,88 $\pm$ 0,17 \\
-\texttt{greedy\_economico} & - & - & 0,0000 & 0,0000 & 0,02 \\
-\texttt{greedy\_espacial} & - & - & 0,0100 & 0,0083 & 0,04 \\
-\texttt{nsgaii} & 0,0061 $\pm$ 0,0044 & 0,584 $\pm$ 0,082 & 0,9676 $\pm$ 0,0292 & 0,8061 $\pm$ 0,0243 & 3,86 $\pm$ 0,29 \\
-\texttt{nsgaii\_aleatorio} & 0,0049 $\pm$ 0,0041 & 0,375 $\pm$ 0,117 & 0,6981 $\pm$ 0,5413 & 0,5816 $\pm$ 0,4510 & 3,94 $\pm$ 0,46 \\
-\texttt{nsgaii\_h10} & 0,0054 $\pm$ 0,0041 & 0,528 $\pm$ 0,085 & 1,0062 $\pm$ 0,0419 & 0,8383 $\pm$ 0,0349 & 3,91 $\pm$ 0,49 \\
-\hline
-\end{tabular}}
-\caption{Diversidad, hipervolumen y tiempo para la instancia \texttt{compleja\_s03} (media $\pm$ desvío).}
-\label{tab:div_compleja_s03}
-\end{table}
-
 
 
 \begin{table}[H]
@@ -986,6 +815,39 @@ NSGA-II-H10 combina las dos cosas: encuentra soluciones factibles en todas las c
 tiene 12 o 13 puntos: llevar $f_2$ de 187--191 a su piso cuesta unos 230--320~¥ más por día, un
 4--5\,\% del costo. Para quien opera la flota, casi toda la carga se puede hacer sin quitar servicio,
 y los últimos taxis$\cdot$hora de demanda son los más caros de recuperar.
+
+\textbf{Distancia a una cota inferior.} El óptimo no se conoce, pero los dos objetivos tienen cotas
+inferiores. Para $f_2$, su piso: todos los algoritmos estocásticos lo alcanzan, o quedan a 1 o 2
+unidades, en todas las instancias. Para $f_1$, se relaja la restricción de capacidad: sin ella los
+taxis son independientes, porque $f_1$ es una suma por taxi y la restricción de batería es por taxi,
+y el mínimo es la suma del plan más barato de cada taxi que respeta la batería. Se obtiene probando
+todos los planes de cada taxi con las reglas del simulador (46.656 en la base y 186.624 en la compleja,
+1~s por instancia). La Tabla~\ref{tab:gap} da el GAP $[f_1(\text{AE}) - \text{cota}]/f_1(\text{AE})$.
+En la base el mejor plan de NSGA-II queda a entre un 2,8 y un 5,1\,\% de la cota y el de
+NSGA-II-Aleatorio a 1,5\,\% o menos: el AE está muy cerca del óptimo. En la compleja el GAP es del 11 al 16\,\%, pero es
+una cota superior de la distancia al óptimo, porque la cota ignora que 50 taxis compiten por 33 a 38
+enchufes por hora y no todos pueden cargar en la hora y la zona más baratas.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{|l|r|c|c|c|c|}
+\hline
+\textbf{Instancia} & \textbf{Cota $f_1$} & \textbf{NSGA-II} & \textbf{NSGA-II-H10} & \textbf{NSGA-II-Aleat.} & \textbf{AG-Epsilon} \\
+\hline
+\texttt{base\_s01} & 1.476{,}2 & 5{,}1 / 8{,}3 & 1{,}6 / 7{,}0 & 1{,}5 / 3{,}4 & 5{,}7 / 8{,}5 \\
+\texttt{base\_s02} & 1.426{,}0 & 2{,}9 / 6{,}8 & 3{,}5 / 7{,}0 & 1{,}5 / 4{,}6 & 4{,}5 / 8{,}3 \\
+\texttt{base\_s03} & 1.324{,}0 & 2{,}8 / 4{,}7 & 1{,}8 / 5{,}2 & 1{,}1 / 3{,}9 & 0{,}9 / 4{,}7 \\
+\texttt{compleja\_s01} & 5.296{,}1 & 13{,}8 / 15{,}3 & 13{,}3 / 15{,}0 & 10{,}8 / 12{,}1 & 15{,}6 / 17{,}0 \\
+\texttt{compleja\_s02} & 5.039{,}9 & 15{,}0 / 16{,}9 & 14{,}7 / 16{,}3 & 11{,}4 / 13{,}3 & 16{,}1 / 18{,}7 \\
+\texttt{compleja\_s03} & 4.929{,}9 & 14{,}8 / 16{,}9 & 13{,}1 / 15{,}9 & 11{,}0 / 12{,}3 & 15{,}9 / 18{,}2 \\
+\hline
+\end{tabular}}
+\caption{GAP de $f_1$ (\%) respecto de la cota inferior sin restricción de capacidad, $[f_1(\text{AE}) - \text{cota}]/f_1(\text{AE})$: mejor $f_1$ de las 30 corridas / media del mejor $f_1$ de cada corrida. Solo soluciones factibles.}
+\label{tab:gap}
+\end{table}
+
 
 \textbf{Comparación conjunta.} La prueba de Friedman sobre el HV medio de las seis instancias ordena
 los algoritmos como NSGA-II-H10, NSGA-II, NSGA-II-Aleatorio y AG-Epsilon (Tabla~\ref{tab:friedman}),
@@ -1099,7 +961,8 @@ demanda no atendida, con instancias construidas a partir de datos reales de Shen
 NSGA-II con inicialización heurística encuentra soluciones factibles en todas las corridas de todas
 las instancias, reduce el costo entre un 25 y un 38\,\% respecto de la heurística ávida espacial y,
 en las instancias complejas, obtiene frentes significativamente mejores que el algoritmo genético
-monoobjetivo con restricción épsilon. Los tiempos de ejecución son reducidos (menos de 4~s por
+monoobjetivo con restricción épsilon. En las instancias base su mejor plan queda a un 3--5\,\%
+de una cota inferior del costo. Los tiempos de ejecución son reducidos (menos de 4~s por
 corrida), por lo que el enfoque es aplicable a la planificación diaria de una flota.
 
 La calibración mostró que la probabilidad de mutación es el parámetro decisivo y que tiene que
@@ -1137,7 +1000,7 @@ tres instancias por tipo, lo que da poca potencia a la prueba de Friedman.
 \end{itemize}
 
 
-\begin{thebibliography}{1}
+\begin{thebibliography}{99}
 
 \bibitem{Wang2019}
 G.~Wang, X.~Chen, F.~Zhang, Y.~Wang, and D.~Zhang, ``Experience: Understanding Long-Term Evolving
@@ -1148,8 +1011,51 @@ Mobile Computing and Networking (MobiCom '19)}, Los Cabos, Mexico, 2019.
 H.~Li, H.~Qu, X.~Tan, L.~You, R.~Zhu, and W.~Fan, ``UrbanEV: An Open Benchmark Dataset for Urban
 Electric Vehicle Charging Demand Prediction,'' \emph{Scientific Data}, vol.~12, no.~523, Mar. 2025.
 
+\bibitem{Deb2002}
+K.~Deb, A.~Pratap, S.~Agarwal, and T.~Meyarivan, ``A fast and elitist multiobjective genetic algorithm:
+NSGA-II,'' \emph{IEEE Trans. Evol. Comput.}, vol.~6, no.~2, pp.~182--197, 2002.
+
+\bibitem{Tian2016}
+Z.~Tian, T.~Jung, Y.~Wang, F.~Zhang, L.~Tu, C.-Z.~Xu, C.~Tian, and X.-Y.~Li, ``Real-time charging
+station recommendation system for electric-vehicle taxis,'' \emph{IEEE Trans. Intell. Transp. Syst.},
+vol.~17, no.~11, pp.~3098--3109, 2016.
+
+\bibitem{Yuan2019}
+Y.~Yuan, D.~Zhang, F.~Miao, J.~Chen, T.~He, and S.~Lin, ``p$^2$Charging: Proactive partial charging
+for electric taxi systems,'' in \emph{Proc. 39th IEEE Int. Conf. Distributed Computing Systems
+(ICDCS)}, Dallas, TX, USA, 2019, pp.~688--699.
+
+\bibitem{Fagundez2014}
+G.~Fagúndez, R.~Massobrio, and S.~Nesmachnow, ``Online taxi sharing optimization using evolutionary
+algorithms,'' in \emph{Proc. XL Latin American Computing Conf. (CLEI)}, Montevideo, Uruguay, 2014,
+pp.~1--12.
+
+\bibitem{Massobrio2016}
+R.~Massobrio, G.~Fagúndez, and S.~Nesmachnow, ``Multiobjective evolutionary algorithms for the taxi
+sharing problem,'' \emph{Int. J. Metaheuristics}, vol.~5, no.~1, pp.~67--90, 2016.
+
+\bibitem{Deb2000}
+K.~Deb, ``An efficient constraint handling method for genetic algorithms,'' \emph{Comput. Methods
+Appl. Mech. Eng.}, vol.~186, no.~2--4, pp.~311--338, 2000.
+
+\bibitem{Durillo2011}
+J.~J.~Durillo and A.~J.~Nebro, ``jMetal: A Java framework for multi-objective optimization,''
+\emph{Adv. Eng. Softw.}, vol.~42, no.~10, pp.~760--771, 2011.
+
+\bibitem{Haimes1971}
+Y.~Y.~Haimes, L.~S.~Lasdon, and D.~A.~Wismer, ``On a bicriterion formulation of the problems of
+integrated system identification and system optimization,'' \emph{IEEE Trans. Syst., Man, Cybern.},
+vol.~SMC-1, no.~3, pp.~296--297, 1971.
+
+\bibitem{Deb2001}
+K.~Deb, \emph{Multi-Objective Optimization Using Evolutionary Algorithms}. Chichester, UK: Wiley, 2001.
+
 \bibitem{curso12}
 Centro de Cálculo, Instituto de Computación, ``Evaluación experimental de un AE,'' \emph{Algoritmos Evolutivos}, Facultad de Ingeniería, UdelaR, 2026.
+
+\bibitem{Zitzler1999}
+E.~Zitzler and L.~Thiele, ``Multiobjective evolutionary algorithms: A comparative case study and the
+strength Pareto approach,'' \emph{IEEE Trans. Evol. Comput.}, vol.~3, no.~4, pp.~257--271, 1999.
 
 \end{thebibliography}
 
